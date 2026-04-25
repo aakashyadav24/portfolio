@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Panel — Aakash Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0c0c0c; --bg2: #141414; --bg3: #1c1c1c;
+      --accent: #FFD246; --teal: #3DD9AC; --red: #FF5C5C;
+      --text: #f0ede8; --muted: #888; --dim: #444;
+      --border: rgba(255,255,255,0.08);
+      --mono: 'JetBrains Mono', monospace;
+      --body: 'DM Sans', sans-serif;
+      --radius: 10px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 14px; }
+    a { text-decoration: none; color: inherit; }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: var(--bg2); border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem; position: fixed; top: 0; left: 0; bottom: 0; width: 220px; overflow-y: auto;
+    }
+    .main { margin-left: 220px; padding: 2rem; min-height: 100vh; }
+
+    .sidebar-logo {
+      font-family: var(--mono); font-size: 16px; color: var(--accent);
+      margin-bottom: 2rem; display: flex; align-items: center; gap: 8px;
+    }
+    .sidebar-logo span { font-size: 10px; color: var(--muted); display: block; }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px; cursor: pointer;
+      font-size: 13px; color: var(--muted); transition: all 0.15s; margin-bottom: 4px;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--bg3); color: var(--text); }
+    .nav-item.active { border-left: 2px solid var(--accent); color: var(--accent); }
+    .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+
+    .sidebar-divider { height: 1px; background: var(--border); margin: 1rem 0; }
+    .back-link { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .back-link:hover { color: var(--accent); }
+
+    /* Header */
+    .page-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 2rem;
+    }
+    .page-title { font-size: 20px; font-weight: 500; }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+
+    /* Cards */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .data-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 12px; overflow: hidden;
+    }
+    .data-card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+    }
+    .data-card-title { font-size: 14px; font-weight: 500; }
+    .data-card-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .data-card-body { padding: 1rem 1.25rem; }
+    .data-card-body p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 0.5rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag {
+      font-family: var(--mono); font-size: 10px; padding: 2px 8px;
+      border-radius: 999px; background: rgba(255,210,70,0.08);
+      color: var(--accent); border: 1px solid rgba(255,210,70,0.2);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--mono); font-size: 11px; padding: 6px 14px;
+      border-radius: 6px; border: 1px solid var(--border); cursor: pointer;
+      transition: all 0.15s; background: none; color: var(--text);
+    }
+    .btn:hover { border-color: var(--muted); }
+    .btn-danger { border-color: rgba(255,92,92,0.3); color: var(--red); }
+    .btn-danger:hover { background: rgba(255,92,92,0.1); border-color: var(--red); }
+    .btn-primary {
+      background: var(--accent); color: #0c0c0c; border-color: var(--accent);
+      font-weight: 500;
+    }
+    .btn-primary:hover { background: #ffe070; }
+    .btn-group { display: flex; gap: 8px; }
+
+    /* Form */
+    .add-form {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.5rem; margin-bottom: 2rem;
+    }
+    .form-title {
+      font-family: var(--mono); font-size: 12px; color: var(--accent);
+      margin-bottom: 1.2rem; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 11px; font-family: var(--mono); color: var(--muted); letter-spacing: 0.05em; }
+    .form-group input, .form-group textarea, .form-group select {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 12px; color: var(--text);
+      font-family: var(--body); font-size: 13px; resize: vertical;
+      outline: none; transition: border-color 0.15s;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+      border-color: rgba(255,210,70,0.4);
+    }
+    .form-group textarea { min-height: 80px; }
+    .form-actions { display: flex; gap: 10px; margin-top: 1rem; }
+    .form-hint { font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+    /* Sections toggle */
+    .sections-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .section-toggle {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-toggle.off { opacity: 0.5; }
+    .toggle-name { font-size: 13px; font-weight: 500; }
+    .toggle-sub { font-size: 11px; font-family: var(--mono); color: var(--muted); margin-top: 3px; }
+
+    /* Switch */
+    .switch { position: relative; display: inline-block; width: 38px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 999px; transition: 0.3s;
+    }
+    .slider::before {
+      content: ''; position: absolute; height: 16px; width: 16px;
+      left: 2px; bottom: 2px; background: var(--muted);
+      border-radius: 50%; transition: 0.3s;
+    }
+    input:checked + .slider { background: rgba(255,210,70,0.15); border-color: var(--accent); }
+    input:checked + .slider::before { transform: translateX(16px); background: var(--accent); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 20px;
+      font-family: var(--mono); font-size: 12px; color: var(--teal);
+      opacity: 0; transform: translateY(10px);
+      transition: all 0.3s; z-index: 999; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.error { color: var(--red); border-color: rgba(255,92,92,0.3); }
+
+    .empty { font-family: var(--mono); font-size: 12px; color: var(--dim); padding: 2rem; text-align: center; }
+    .count-badge {
+      font-family: var(--mono); font-size: 10px; background: var(--bg3);
+      color: var(--muted); padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--border); margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      ⚙ ADMIN
+      <span>Portfolio Manager</span>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showPanel('sections')" id="nav-sections">
+        <span class="nav-icon">👁</span> Sections
+      </div>
+      <div class="nav-item" onclick="showPanel('projects')" id="nav-projects">
+        <span class="nav-icon">🚀</span> Projects
+      </div>
+      <div class="nav-item" onclick="showPanel('experience')" id="nav-experience">
+        <span class="nav-icon">💼</span> Experience
+      </div>
+      <div class="nav-item" onclick="showPanel('skills')" id="nav-skills">
+        <span class="nav-icon">⚡</span> Skills
+      </div>
+      <div class="nav-item" onclick="showPanel('achievements')" id="nav-achievements">
+        <span class="nav-icon">🏆</span> Achievements
+      </div>
+    </nav>
+    <div class="sidebar-divider"></div>
+    <a href="/" class="nav-item back-link">← View Portfolio</a>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- SECTIONS PANEL -->
+    <div id="panel-sections" class="panel active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Section Visibility</div>
+          <div class="page-subtitle">Toggle sections on/off on the portfolio</div>
+        </div>
+      </div>
+      <div id="sections-grid" class="sections-grid"></div>
+    </div>
+
+    <!-- PROJECTS PANEL -->
+    <div id="panel-projects" class="panel">
+      <div class="page-header">
+        <div><div class="page-title">Projects<span class="count-badge" id="projects-count">0</span></div></div>
+      </div>
+      <div class="add-form">
+        <div class="form-title">+ Add New Project</div>
+        <div class="form-grid">
+          <div class="form-group full"><label>Title *</label><input id="p-title" type="text" placeholder="Project name"/></div>
+          <div class="form-group full"><label>Description *</label><textarea id="p-desc" placeholder="What does this project do?"></textarea></div>
+          <div class="form-group"><label>Period</label><input id="p-period" type="text" placeholder="Jan 2026 – Feb 2026"/></div>
+          <div class="form-group"><label>GitHub URL</label><input id="p-github" type="text" placeholder="https://github.com/..."/></div>
+          <div class="form-group"><label>Live URL</label><input id="p-live" type="text" placeholder="https://..."/></div>
+          <div class="form-group full">
+            <label>Tech Stack</label>
+            <input id="p-stack" type="text" placeholder="Python, TensorFlow, Streamlit (comma separated)"/>
+          </div>
+          <div class="form-group full">
+            <label>Highlights</label>
+            <textarea id="p-highlights" placeholder="One highlight per line..."></textarea>
+            <div class="form-hint">Press Enter between each highlight</div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addProject()">Add Project</button>
+          <button class="btn" onclick="clearForm('p')">Clear</button>
+        </div>
+      </div>
+      <div id="projects-list"></div>
+    </div>
+
+    <!-- EXPERIENCE PANEL -->
+    <div id="panel-experience" class="panel">
+      <div class="page-header">
+        <div><div class="page-title">Experience<span class="count-badge" id="exp-count">0</span></div></div>
+      </div>
+      <div class="add-form">
+        <div class="form-title">+ Add Experience</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Company *</label><input id="e-company" type="text" placeholder="Company name"/></div>
+          <div class="form-group"><label>Role *</label><input id="e-role" type="text" placeholder="Your role/title"/></div>
+          <div class="form-group"><label>Period</label><input id="e-period" type="text" placeholder="Dec 2025 – Jan 2026"/></div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="e-type">
+              <option value="internship">Internship</option>
+              <option value="job">Job</option>
+              <option value="freelance">Freelance</option>
+            </select>
+          </div>
+          <div class="form-group full"><label>Description</label><textarea id="e-desc" placeholder="Brief description..."></textarea></div>
+          <div class="form-group full"><label>Tech Stack</label><input id="e-stack" type="text" placeholder="Python, ML, Scikit-learn (comma separated)"/></div>
+          <div class="form-group full"><label>Highlights (one per line)</label><textarea id="e-highlights" placeholder="Key achievement 1&#10;Key achievement 2"></textarea></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addExperience()">Add Experience</button>
+        </div>
+      </div>
+      <div id="experience-list"></div>
+    </div>
+
+    <!-- SKILLS PANEL -->
+    <div id="panel-skills" class="panel">
+      <div class="page-header">
+        <div><div class="page-title">Skills<span class="count-badge" id="skills-count">0</span></div></div>
+      </div>
+      <div class="add-form">
+        <div class="form-title">+ Add Skill Category</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Category *</label><input id="s-cat" type="text" placeholder="e.g. Programming"/></div>
+          <div class="form-group"><label>Skills (comma separated) *</label><input id="s-items" type="text" placeholder="Python, Java, SQL"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addSkill()">Add Skill Category</button>
+        </div>
+      </div>
+      <div id="skills-list"></div>
+    </div>
+
+    <!-- ACHIEVEMENTS PANEL -->
+    <div id="panel-achievements" class="panel">
+      <div class="page-header">
+        <div><div class="page-title">Achievements<span class="count-badge" id="ach-count">0</span></div></div>
+      </div>
+      <div class="add-form">
+        <div class="form-title">+ Add Achievement</div>
+        <div class="form-grid">
+          <div class="form-group full"><label>Title *</label><input id="a-title" type="text" placeholder="Achievement title"/></div>
+          <div class="form-group full"><label>Description</label><textarea id="a-desc" placeholder="More details..."></textarea></div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="a-type">
+              <option value="award">Award</option>
+              <option value="certification">Certification</option>
+              <option value="publication">Publication</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Year</label><input id="a-year" type="text" placeholder="2025"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" onclick="addAchievement()">Add Achievement</button>
+        </div>
+      </div>
+      <div id="achievements-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+const API = '/api';
+
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+function toast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isErr ? ' error' : '');
+  setTimeout(() => t.className = '', 3000);
+}
+
+async function api(method, path, body) {
+  const res = await fetch(API + path, {
+    method, headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ─── SECTIONS ─────────────────────────
+async function loadSections() {
+  const sections = await api('GET', '/sections');
+  const grid = document.getElementById('sections-grid');
+  grid.innerHTML = sections.map(s => `
+    <div class="section-toggle ${s.visible ? '' : 'off'}" id="sec-${s._id}">
+      <div>
+        <div class="toggle-name">${s.label}</div>
+        <div class="toggle-sub">${s.name}</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" ${s.visible ? 'checked' : ''} onchange="toggleSection('${s._id}', this.checked, '${s._id}')"/>
+        <span class="slider"></span>
+      </label>
+    </div>
+  `).join('');
+}
+
+async function toggleSection(id, visible) {
+  try {
+    await api('PATCH', `/sections/${id}`, { visible });
+    const card = document.getElementById('sec-' + id);
+    if (card) card.className = 'section-toggle ' + (visible ? '' : 'off');
+    toast(visible ? '✓ Section shown' : '✓ Section hidden');
+  } catch (e) { toast('Error: ' + e.message, true); }
+}
+
+// ─── PROJECTS ─────────────────────────
+async function loadProjects() {
+  const projects = await api('GET', '/projects');
+  document.getElementById('projects-count').textContent = projects.length;
+  const list = document.getElementById('projects-list');
+  if (!projects.length) { list.innerHTML = '<div class="empty">No projects yet. Add one above.</div>'; return; }
+  list.innerHTML = projects.map(p => `
+    <div class="data-card">
+      <div class="data-card-header">
+        <div>
+          <div class="data-card-title">${p.title}</div>
+          <div class="data-card-meta">${p.period || ''}</div>
+        </div>
+        <button class="btn btn-danger" onclick="deleteItem('projects','${p._id}', loadProjects)">Delete</button>
+      </div>
+      <div class="data-card-body">
+        <p>${p.description}</p>
+        <div class="tags">${(p.techStack||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addProject() {
+  try {
+    const techStack = document.getElementById('p-stack').value.split(',').map(s => s.trim()).filter(Boolean);
+    const highlights = document.getElementById('p-highlights').value.split('\n').map(s => s.trim()).filter(Boolean);
+    await api('POST', '/projects', {
+      title: document.getElementById('p-title').value,
+      description: document.getElementById('p-desc').value,
+      period: document.getElementById('p-period').value,
+      githubUrl: document.getElementById('p-github').value,
+      liveUrl: document.getElementById('p-live').value,
+      techStack, highlights
+    });
+    toast('✓ Project added!');
+    clearForm('p');
+    loadProjects();
+  } catch (e) { toast('Error: ' + e.message, true); }
+}
+
+// ─── EXPERIENCE ───────────────────────
+async function loadExperience() {
+  const exps = await api('GET', '/experience');
+  document.getElementById('exp-count').textContent = exps.length;
+  const list = document.getElementById('experience-list');
+  if (!exps.length) { list.innerHTML = '<div class="empty">No experience yet.</div>'; return; }
+  list.innerHTML = exps.map(e => `
+    <div class="data-card">
+      <div class="data-card-header">
+        <div>
+          <div class="data-card-title">${e.company} — ${e.role}</div>
+          <div class="data-card-meta">${e.period || ''} · ${e.type}</div>
+        </div>
+        <button class="btn btn-danger" onclick="deleteItem('experience','${e._id}', loadExperience)">Delete</button>
+      </div>
+      <div class="data-card-body">
+        <p>${e.description || ''}</p>
+        <div class="tags">${(e.techStack||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addExperience() {
+  try {
+    const techStack = document.getElementById('e-stack').value.split(',').map(s => s.trim()).filter(Boolean);
+    const highlights = document.getElementById('e-highlights').value.split('\n').map(s => s.trim()).filter(Boolean);
+    await api('POST', '/experience', {
+      company: document.getElementById('e-company').value,
+      role: document.getElementById('e-role').value,
+      period: document.getElementById('e-period').value,
+      type: document.getElementById('e-type').value,
+      description: document.getElementById('e-desc').value,
+      techStack, highlights
+    });
+    toast('✓ Experience added!');
+    loadExperience();
+  } catch (e) { toast('Error: ' + e.message, true); }
+}
+
+// ─── SKILLS ───────────────────────────
+async function loadSkills() {
+  const skills = await api('GET', '/skills');
+  document.getElementById('skills-count').textContent = skills.length;
+  const list = document.getElementById('skills-list');
+  if (!skills.length) { list.innerHTML = '<div class="empty">No skill categories yet.</div>'; return; }
+  list.innerHTML = skills.map(s => `
+    <div class="data-card">
+      <div class="data-card-header">
+        <div class="data-card-title">${s.category}</div>
+        <button class="btn btn-danger" onclick="deleteItem('skills','${s._id}', loadSkills)">Delete</button>
+      </div>
+      <div class="data-card-body">
+        <div class="tags">${s.items.map(i=>`<span class="tag">${i}</span>`).join('')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addSkill() {
+  try {
+    const items = document.getElementById('s-items').value.split(',').map(s => s.trim()).filter(Boolean);
+    await api('POST', '/skills', { category: document.getElementById('s-cat').value, items });
+    toast('✓ Skill category added!');
+    loadSkills();
+  } catch (e) { toast('Error: ' + e.message, true); }
+}
+
+// ─── ACHIEVEMENTS ─────────────────────
+async function loadAchievements() {
+  const achs = await api('GET', '/achievements');
+  document.getElementById('ach-count').textContent = achs.length;
+  const list = document.getElementById('achievements-list');
+  if (!achs.length) { list.innerHTML = '<div class="empty">No achievements yet.</div>'; return; }
+  list.innerHTML = achs.map(a => `
+    <div class="data-card">
+      <div class="data-card-header">
+        <div>
+          <div class="data-card-title">${a.title}</div>
+          <div class="data-card-meta">${a.type} ${a.year ? '· ' + a.year : ''}</div>
+        </div>
+        <button class="btn btn-danger" onclick="deleteItem('achievements','${a._id}', loadAchievements)">Delete</button>
+      </div>
+      <div class="data-card-body"><p>${a.description || ''}</p></div>
+    </div>
+  `).join('');
+}
+
+async function addAchievement() {
+  try {
+    await api('POST', '/achievements', {
+      title: document.getElementById('a-title').value,
+      description: document.getElementById('a-desc').value,
+      type: document.getElementById('a-type').value,
+      year: document.getElementById('a-year').value
+    });
+    toast('✓ Achievement added!');
+    loadAchievements();
+  } catch (e) { toast('Error: ' + e.message, true); }
+}
+
+// ─── GENERIC DELETE ────────────────────
+async function deleteItem(resource, id, reloadFn) {
+  if (!confirm('Delete this item? This cannot be undone.')) return;
+  try {
+    await api('DELETE', `/${resource}/${id}`);
+    toast('✓ Deleted successfully');
+    reloadFn();
+  } catch (e) { toast('Error: ' + e.message, true); }
+}
+
+function clearForm(prefix) {
+  document.querySelectorAll(`[id^="${prefix}-"]`).forEach(el => { el.value = ''; });
+}
+
+// Init
+loadSections();
+loadProjects();
+loadExperience();
+loadSkills();
+loadAchievements();
+</script>
+</body>
+</html>
